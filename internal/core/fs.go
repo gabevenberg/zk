@@ -24,6 +24,9 @@ type FileStorage interface {
 	// DirExists returns whether a directory exists at the given file path.
 	DirExists(path string) (bool, error)
 
+	// DirIsEmpty returns whether a directory is empty.
+	DirIsEmpty(path string) (bool, error)
+
 	// IsDescendantOf returns whether the given path is dir or one of its descendants.
 	IsDescendantOf(dir string, path string) (bool, error)
 

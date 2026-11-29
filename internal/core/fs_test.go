@@ -63,6 +63,9 @@ func (fs *fileStorageMock) DirExists(path string) (bool, error) {
 func (fs *fileStorageMock) IsDescendantOf(dir string, path string) (bool, error) {
 	panic("not implemented")
 }
+func (fs *fileStorageMock) DirIsEmpty(dir string) (bool, error) {
+	panic("not implemented")
+}
 
 func (fs *fileStorageMock) Read(path string) ([]byte, error) {
 	content, _ := fs.files[path]

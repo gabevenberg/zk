@@ -75,18 +75,32 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 	if !oldPathIsFile && !oldPathIsDir {
 		return RenamePlan{}, fmt.Errorf("rename: %s: does not exist", renamePlan.OldPath)
 	}
+	newPathIsFile, err := n.fs.FileExists(filepath.Join(n.Path, renamePlan.NewPath))
+	if err != nil {
+		return RenamePlan{}, fmt.Errorf("rename: %w", err)
+	}
+	newPathIsDir, err := n.fs.DirExists(filepath.Join(n.Path, renamePlan.NewPath))
+	if err != nil {
+		return RenamePlan{}, fmt.Errorf("rename: %w", err)
+	}
 
 	if !opts.Force {
-		newPathIsFile, err := n.fs.FileExists(filepath.Join(n.Path, renamePlan.NewPath))
-		if err != nil {
-			return RenamePlan{}, fmt.Errorf("rename: %w", err)
-		}
-		newPathIsDir, err := n.fs.DirExists(filepath.Join(n.Path, renamePlan.NewPath))
-		if err != nil {
-			return RenamePlan{}, fmt.Errorf("rename: %w", err)
-		}
 		if newPathIsFile || newPathIsDir {
 			return RenamePlan{}, fmt.Errorf("rename: %s: path already exists", renamePlan.NewPath)
+		}
+	} else if newPathIsFile || newPathIsDir {
+		if newPathIsFile != oldPathIsFile {
+			return RenamePlan{}, fmt.Errorf("rename: %s -> %s: files cannot overwrite directories, and directories cannot overwrite files", renamePlan.OldPath, renamePlan.NewPath)
+		}
+		if newPathIsDir {
+			absNewPath := filepath.Join(n.Path, renamePlan.NewPath)
+			newDirIsEmpty, err := n.fs.DirIsEmpty(absNewPath)
+			if err != nil {
+				return RenamePlan{}, fmt.Errorf("rename: %w", err)
+			}
+			if !newDirIsEmpty {
+				return RenamePlan{}, fmt.Errorf("rename: %s: directory not empty", renamePlan.NewPath)
+			}
 		}
 	}
 
@@ -101,6 +115,11 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 			return err
 		}
 
+		err = repoint(idx, toMove, renamePlan.OldPath, renamePlan.NewPath)
+		if err != nil {
+			return err
+		}
+
 		_ = affectedLinks
 
 		return nil
@@ -110,6 +129,18 @@ func (n *Notebook) Rename(opts RenameOpts) (RenamePlan, error) {
 	}
 	return renamePlan, nil
 
+}
+
+// repoint repoints the notes path columns in the index to the new path.
+func repoint(idx NoteIndex, toMove []MinimalNote, oldPath string, newPath string) error {
+	for _, note := range toMove {
+		newNotePath := newPath + strings.TrimPrefix(note.Path, oldPath)
+		err := idx.UpdatePath(note.ID, newNotePath)
+		if err != nil {
+			return fmt.Errorf("%s -> %s: %w", note.Path, newNotePath, err)
+		}
+	}
+	return nil
 }
 
 // findAffected finds all ResolvedLinks that need to be changed,

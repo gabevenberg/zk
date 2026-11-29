@@ -1,6 +1,8 @@
 package fs
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,6 +81,28 @@ func (fs *FileStorage) FileExists(path string) (bool, error) {
 func (fs *FileStorage) DirExists(path string) (bool, error) {
 	fi, err := fs.fileInfo(path)
 	return !os.IsNotExist(err) && fi != nil && (*fi).Mode().IsDir(), nil
+}
+
+func (fs *FileStorage) DirIsEmpty(dir string) (bool, error) {
+	isDir, err := fs.DirExists(dir)
+	if err != nil {
+		return false, err
+	}
+	if !isDir {
+		return false, fmt.Errorf("%s: not a directory", dir)
+	}
+
+	f, err := os.Open(dir)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+
+	_, err = f.Readdirnames(1)
+	if err == io.EOF {
+		return true, nil
+	}
+	return false, err
 }
 
 func (fs *FileStorage) fileInfo(path string) (*os.FileInfo, error) {
