@@ -15,9 +15,10 @@ type LinkDAO struct {
 	logger util.Logger
 
 	// Prepared SQL statements
-	addLinkStmt        *LazyStmt
-	removeLinksStmt    *LazyStmt
-	updateTargetIDStmt *LazyStmt
+	addLinkStmt         *LazyStmt
+	removeLinksStmt     *LazyStmt
+	updateTargetIDStmt  *LazyStmt
+	updateTargetIDsStmt *LazyStmt
 }
 
 // NewLinkDAO creates a new instance of a DAO working on the given database
@@ -43,6 +44,11 @@ func NewLinkDAO(tx Transaction, logger util.Logger) *LinkDAO {
 			UPDATE links
 			   SET target_id = ?
 			 WHERE id = ?
+		`),
+		updateTargetIDsStmt: tx.PrepareLazy(`
+			UPDATE links
+			   SET target_id = ?
+			 WHERE target_id = ?
 		`),
 	}
 }
@@ -71,6 +77,12 @@ func (d *LinkDAO) RemoveAll(id core.NoteID) error {
 // SetTargetID updates the target note of a link.
 func (d *LinkDAO) SetTargetID(id core.LinkID, targetID core.NoteID) error {
 	_, err := d.updateTargetIDStmt.Exec(noteIDToSQL(targetID), linkIDToSQL(id))
+	return err
+}
+
+// SetTargetIDs updates the target note of a all links with a given target note..
+func (d *LinkDAO) SetTargetIDs(currentTargetID core.NoteID, targetID core.NoteID) error {
+	_, err := d.updateTargetIDsStmt.Exec(noteIDToSQL(targetID), noteIDToSQL(currentTargetID))
 	return err
 }
 

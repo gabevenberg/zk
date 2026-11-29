@@ -157,6 +157,13 @@ func (ni *NoteIndex) BatchUpdateLinks(ids []core.NoteID, paths []string) error {
 	})
 }
 
+// UpdateLinkTargets repoints all index links pointing at `from` to `to`.
+func (ni *NoteIndex) UpdateLinkTargets(from, to core.NoteID) error {
+	return ni.commit(func(dao *dao) error {
+		return dao.links.SetTargetIDs(from, to)
+	})
+}
+
 // UpdatePath updates the path (and its derivative fields) of a note.
 func (ni *NoteIndex) UpdatePath(id core.NoteID, newPath string) error {
 	return ni.commit(func(dao *dao) error {

@@ -38,6 +38,8 @@ type NoteIndex interface {
 	Remove(path string) error
 	// BatchUpdateLinks updates the links to existing notes
 	BatchUpdateLinks(ids []NoteID, paths []string) error
+	// UpdateLinkTargets repoints all index links pointing at `from` to `to`.
+	UpdateLinkTargets(from, to NoteID) error
 
 	// UpdatePath updates the path to an existing note
 	UpdatePath(id NoteID, newPath string) error

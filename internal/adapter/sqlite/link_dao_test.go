@@ -60,6 +60,19 @@ func TestLinkDAOFindTouchingNotes(t *testing.T) {
 	})
 }
 
+func TestSetTargetIDs(t *testing.T) {
+	testLinkDAO(t, func(tx Transaction, dao *LinkDAO) {
+		err := dao.SetTargetIDs(core.NoteID(6), core.NoteID(1))
+		assert.Nil(t, err)
+		links := queryLinkRows(t, tx, "id IN (5, 6, 7)")
+		correctLinkTargets := []int64{1, 1, 3}
+		assert.Equal(t, len(links), len(correctLinkTargets))
+		for i, link := range links {
+			assert.Equal(t, link.TargetID, idPointer(correctLinkTargets[i]))
+		}
+	})
+}
+
 func testLinkDAO(t *testing.T, callback func(tx Transaction, dao *LinkDAO)) {
 	testTransaction(t, func(tx Transaction) {
 		callback(tx, NewLinkDAO(tx, &util.NullLogger))
